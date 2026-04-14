@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t("app_name") }} · {{ day_key|format_day_key(lang, true) }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="page-header">
+    <div>
+      <h1>{{ day_key|format_day_key(lang) }}</h1>
+      <p class="muted">{{ t("daily_view") }}</p>
+    </div>
+
+    <div class="nav-actions">
+      <div class="nav-row">
+        {% if previous_day %}
+        <a class="button button-secondary" href="/day/{{ previous_day }}{% if selected_camera or selected_sort != 'asc' %}?{% endif %}{% if selected_camera %}camera={{ selected_camera }}{% endif %}{% if selected_camera and selected_sort != 'asc' %}&{% endif %}{% if selected_sort != 'asc' %}sort={{ selected_sort }}{% endif %}">
+          {{ t("previous_day") }}
+        </a>
+        {% endif %}
+
+        {% if next_day %}
+        <a class="button button-secondary" href="/day/{{ next_day }}{% if selected_camera or selected_sort != 'asc' %}?{% endif %}{% if selected_camera %}camera={{ selected_camera }}{% endif %}{% if selected_camera and selected_sort != 'asc' %}&{% endif %}{% if selected_sort != 'asc' %}sort={{ selected_sort }}{% endif %}">
+          {{ t("next_day") }}
+        </a>
+        {% endif %}
+      </div>
+
+      <a class="button button-secondary nav-back" href="/{% if selected_camera %}?camera={{ selected_camera }}{% endif %}">
+        {{ t("back") }}
+      </a>
+    </div>
+  </div>
+
+  <div class="chip-row">
+    <a class="chip {% if not selected_camera %}is-active{% endif %}" href="/day/{{ day_key }}{% if selected_sort != 'asc' %}?sort={{ selected_sort }}{% endif %}">
+      {{ t("all_cameras") }}
+    </a>
+    {% for item in day_cameras %}
+    <a
+      class="chip {% if selected_camera == item['camera_name'] %}is-active{% endif %}"
+      href="/day/{{ day_key }}?camera={{ item['camera_name'] }}{% if selected_sort != 'asc' %}&sort={{ selected_sort }}{% endif %}"
+    >
+      {{ item["camera_name"] }} · {{ item["clip_count"] }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="stats-grid stats-grid-single">
+    <article class="card stat-card">
+      <span class="stat-label">{{ t("clips_this_day") }}</span>
+      <strong class="stat-value">{{ day_totals["clip_count"] }}</strong>
+    </article>
+  </div>
+</section>
+
+<section class="section">
+  <article class="card">
+    <div class="card-header">
+      <h2>{{ t("timeline") }}</h2>
+      <p class="muted">{{ t("timeline_help") }}</p>
+    </div>
+
+    <div class="timeline-scroll">
+      <div class="timeline-inner" style="--timeline-lanes: {{ timeline_lanes }};">
+        <div class="timeline-scale">
+          {% for hour in range(25) %}
+          <span
+            class="timeline-hour {% if hour == 0 %}is-start{% elif hour == 24 %}is-end{% endif %}"
+            style="left: {{ (hour / 24) * 100 }}%;"
+          >
+            {{ "%02d"|format(hour) }}
+          </span>
+          {% endfor %}
+        </div>
+
+        <div class="timeline-track">
+          {% for clip in timeline_clips %}
+          <a
+            class="timeline-bar"
+            href="/clip/{{ clip['id'] }}{% if selected_camera or current_clip_page > 1 or selected_sort != 'asc' %}?{% endif %}{% if selected_camera %}camera={{ selected_camera }}{% endif %}{% if selected_camera and current_clip_page > 1 %}&{% endif %}{% if current_clip_page > 1 %}page={{ current_clip_page }}{% endif %}{% if (selected_camera or current_clip_page > 1) and selected_sort != 'asc' %}&{% endif %}{% if selected_sort != 'asc' %}sort={{ selected_sort }}{% endif %}"
+            title="{{ clip['camera_name'] }} - {{ clip['recorded_at']|format_recorded_at(lang, true) }} ({{ clip['duration_seconds']|format_duration }})"
+            style="left: {{ clip['start_pct'] }}%; width: {{ clip['visual_duration_pct'] }}%; --lane: {{ clip['lane'] }};"
+          >
+            <span class="timeline-bar-dot"></span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="section">
+  <div class="toolbar-row">
+    <div class="card-header toolbar-header">
+      <h2>{{ t("clips") }}</h2>
+      <p class="muted">{{ t("page_label") }} {{ current_clip_page }} / {{ total_clip_pages }}</p>
+    </div>
+
+    <div class="sort-group">
+      <span class="toolbar-label">{{ t("sort") }}</span>
+      <a
+        class="chip {% if selected_sort == 'asc' %}is-active{% endif %}"
+        href="/day/{{ day_key }}{% if selected_camera or current_clip_page > 1 %}?{% endif %}{% if selected_camera %}camera={{ selected_camera }}{% endif %}{% if selected_camera and current_clip_page > 1 %}&{% endif %}{% if current_clip_page > 1 %}page={{ current_clip_page }}{% endif %}"
+      >
+        {{ t("oldest_first") }}
+      </a>
+      <a
+        class="chip {% if selected_sort == 'desc' %}is-active{% endif %}"
+        href="/day/{{ day_key }}?sort=desc{% if selected_camera %}&camera={{ selected_camera }}{% endif %}{% if current_clip_page > 1 %}&page={{ current_clip_page }}{% endif %}"
+      >
+        {{ t("newest_first") }}
+      </a>
+    </div>
+  </div>
+
+  {% if total_clip_pages > 1 %}
+  <div class="pagination">
+    <div class="pagination-slot-left">
+      {% if current_clip_page > 1 %}
+      <a class="button button-secondary" href="/day/{{ day_key }}?page={{ current_clip_page - 1 }}{% if selected_camera %}&camera={{ selected_camera }}{% endif %}{% if selected_sort != 'asc' %}&sort={{ selected_sort }}{% endif %}">
+        {{ t("previous_page") }}
+      </a>
+      {% endif %}
+    </div>
+
+    <span class="pagination-label">{{ t("clip_pages") }} {{ current_clip_page }} / {{ total_clip_pages }}</span>
+
+    <div class="pagination-slot-right">
+      {% if current_clip_page < total_clip_pages %}
+      <a class="button button-secondary" href="/day/{{ day_key }}?page={{ current_clip_page + 1 }}{% if selected_camera %}&camera={{ selected_camera }}{% endif %}{% if selected_sort != 'asc' %}&sort={{ selected_sort }}{% endif %}">
+        {{ t("next_page") }}
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="clips-grid">
+    {% for clip in clips %}
+    <a
+      class="card clip-card"
+      href="/clip/{{ clip['id'] }}{% if selected_camera or current_clip_page > 1 or selected_sort != 'asc' %}?{% endif %}{% if selected_camera %}camera={{ selected_camera }}{% endif %}{% if selected_camera and current_clip_page > 1 %}&{% endif %}{% if current_clip_page > 1 %}page={{ current_clip_page }}{% endif %}{% if (selected_camera or current_clip_page > 1) and selected_sort != 'asc' %}&{% endif %}{% if selected_sort != 'asc' %}sort={{ selected_sort }}{% endif %}"
+    >
+      <div class="clip-thumb-wrap">
+        {% if clip["thumbnail_path"] %}
+        <img
+          class="clip-thumb"
+          src="/thumb/{{ clip['id'] }}"
+          alt="{{ clip['filename'] }}"
+          loading="lazy"
+        >
+        {% else %}
+        <div class="clip-thumb-placeholder">{{ t("thumbnail_unavailable") }}</div>
+        {% endif %}
+      </div>
+
+      <div class="clip-card-top">
+        <strong>{{ clip["camera_name"] }}</strong>
+        <span class="pill">{{ clip["time_label"] }}</span>
+      </div>
+
+      <p class="clip-file">{{ clip["filename"] }}</p>
+
+      <div class="clip-meta-grid">
+        <span class="muted">{{ t("duration") }}: {{ clip["duration_seconds"]|format_duration }}</span>
+        <span class="muted">
+          {{ t("resolution") }}:
+          {% if clip["width"] and clip["height"] %}
+          {{ clip["width"] }}×{{ clip["height"] }}
+          {% else %}
+          —
+          {% endif %}
+        </span>
+        <span class="muted">{{ clip["file_size"]|human_size }}</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% if total_clip_pages > 1 %}
+  <div class="pagination">
+    <div class="pagination-slot-left">
+      {% if current_clip_page > 1 %}
+      <a class="button button-secondary" href="/day/{{ day_key }}?page={{ current_clip_page - 1 }}{% if selected_camera %}&camera={{ selected_camera }}{% endif %}{% if selected_sort != 'asc' %}&sort={{ selected_sort }}{% endif %}">
+        {{ t("previous_page") }}
+      </a>
+      {% endif %}
+    </div>
+
+    <span class="pagination-label">{{ t("clip_pages") }} {{ current_clip_page }} / {{ total_clip_pages }}</span>
+
+    <div class="pagination-slot-right">
+      {% if current_clip_page < total_clip_pages %}
+      <a class="button button-secondary" href="/day/{{ day_key }}?page={{ current_clip_page + 1 }}{% if selected_camera %}&camera={{ selected_camera }}{% endif %}{% if selected_sort != 'asc' %}&sort={{ selected_sort }}{% endif %}">
+        {{ t("next_page") }}
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

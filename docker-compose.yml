@@ -1,0 +1,18 @@
+name: homecams
+
+services:
+  app:
+    image: ghcr.io/${GHCR_OWNER}/${IMAGE_NAME}:${IMAGE_TAG}
+    container_name: homecams-webapp
+    ports:
+      - "${HOST_PORT:-8686}:8000"
+    environment:
+      TZ: ${TZ:-Europe/Helsinki}
+      HOMECAMS_DB_PATH: /data/homecams.db
+      HOMECAMS_MEDIA_ROOT: /media
+      HOMECAMS_THUMB_ROOT: /data/thumbs
+      HOMECAMS_SCAN_INTERVAL_SECONDS: ${HOMECAMS_SCAN_INTERVAL_SECONDS:-300}
+    volumes:
+      - ${HOMECAMS_DATA_DIR}:/data
+      - ${HOMECAMS_MEDIA_DIR}:/media:ro
+    restart: unless-stopped

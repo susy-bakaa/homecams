@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="{{ lang }}" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ t("app_name") }}{% endblock %}</title>
+
+  <link
+    id="favicon"
+    rel="icon"
+    type="image/png"
+    href="{{ url_for('static', path='icon_dark.png') }}"
+    data-dark="{{ url_for('static', path='icon_dark.png') }}"
+    data-light="{{ url_for('static', path='icon_light.png') }}"
+  >
+
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <script defer src="{{ url_for('static', path='app.js') }}"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/">{{ t("app_name") }}</a>
+
+      <div class="topbar-actions">
+        <nav class="lang-switch">
+          {% for option in lang_options %}
+          <a
+            class="chip {% if lang == option['code'] %}is-active{% endif %}"
+            href="/set-language/{{ option['code'] }}"
+          >
+            {{ option["label"] }}
+          </a>
+          {% endfor %}
+        </nav>
+
+        <form method="post" action="/rescan">
+          <button class="button button-secondary" type="submit">{{ t("rescan") }}</button>
+        </form>
+
+        <button class="button" id="theme-toggle" type="button">{{ t("toggle_theme") }}</button>
+      </div>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

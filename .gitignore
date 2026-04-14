@@ -1,0 +1,8 @@
+[Dd]ata/
+*.zip
+*.gz
+*.tar
+*.tar.gz
+*.rar
+*.7z
+.env

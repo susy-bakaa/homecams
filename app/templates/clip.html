@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t("app_name") }} · {{ clip["filename"] }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="page-header">
+    <div>
+      <h1>{{ clip["camera_name"] }}</h1>
+      <p class="muted">{{ clip["recorded_at"]|format_recorded_at(lang, true) }}</p>
+    </div>
+
+    <div class="nav-row">
+      <a class="button button-secondary" href="{{ back_day_url }}">
+        {{ t("back_to_day") }}
+      </a>
+      <a class="button button-secondary" href="{{ dashboard_url }}">
+        {{ t("dashboard") }}
+      </a>
+    </div>
+  </div>
+
+  <article class="card player-card">
+    <video class="player" controls preload="metadata" poster="{% if clip['thumbnail_path'] %}/thumb/{{ clip['id'] }}{% endif %}">
+      <source src="/media/{{ clip['id'] }}" type="video/mp4">
+      {{ t("browser_video_unsupported") }}
+    </video>
+  </article>
+
+  <article class="card">
+    <div class="meta-grid">
+      <div>
+        <span class="meta-label">{{ t("filename") }}</span>
+        <strong>{{ clip["filename"] }}</strong>
+      </div>
+      <div>
+        <span class="meta-label">{{ t("camera") }}</span>
+        <strong>{{ clip["camera_name"] }}</strong>
+      </div>
+      <div>
+        <span class="meta-label">{{ t("recorded_at") }}</span>
+        <strong>{{ clip["recorded_at"]|format_recorded_at(lang) }}</strong>
+      </div>
+      <div>
+        <span class="meta-label">{{ t("file_size") }}</span>
+        <strong>{{ clip["file_size"]|human_size }}</strong>
+      </div>
+      <div>
+        <span class="meta-label">{{ t("duration") }}</span>
+        <strong>{{ clip["duration_seconds"]|format_duration }}</strong>
+      </div>
+      <div>
+        <span class="meta-label">{{ t("resolution") }}</span>
+        <strong>
+          {% if clip["width"] and clip["height"] %}
+          {{ clip["width"] }}×{{ clip["height"] }}
+          {% else %}
+          —
+          {% endif %}
+        </strong>
+      </div>
+    </div>
+  </article>
+</section>
+{% endblock %}

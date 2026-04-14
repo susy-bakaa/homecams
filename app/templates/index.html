@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t("app_name") }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="page-header">
+    <div>
+      <h1>{{ t("dashboard") }}</h1>
+      <p class="muted">{{ t("dashboard_subtitle") }}</p>
+    </div>
+  </div>
+
+  <div class="chip-row">
+    <a class="chip {% if not selected_camera %}is-active{% endif %}" href="/">
+      {{ t("all_cameras") }}
+    </a>
+    {% for camera in cameras %}
+    <a
+      class="chip {% if selected_camera == camera['camera_name'] %}is-active{% endif %}"
+      href="/?camera={{ camera['camera_name'] }}"
+    >
+      {{ camera["camera_name"] }} · {{ camera["clip_count"] }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="stats-grid">
+    <article class="card stat-card">
+      <span class="stat-label">{{ t("total_clips") }}</span>
+      <strong class="stat-value">{{ totals["total_clips"] }}</strong>
+    </article>
+    <article class="card stat-card">
+      <span class="stat-label">{{ t("days_with_recordings") }}</span>
+      <strong class="stat-value">{{ totals["total_days"] }}</strong>
+    </article>
+    <article class="card stat-card">
+      <span class="stat-label">{{ t("cameras") }}</span>
+      <strong class="stat-value">{{ totals["total_cameras"] }}</strong>
+    </article>
+  </div>
+
+  {% if last_scan %}
+  <article class="card scan-card">
+    <h2>{{ t("last_scan") }}</h2>
+    <div class="chip-row">
+      <span class="chip">{{ t("scanned") }}: {{ last_scan.scanned_files }}</span>
+      <span class="chip">{{ t("valid") }}: {{ last_scan.valid_files }}</span>
+      <span class="chip">{{ t("invalid") }}: {{ last_scan.invalid_files }}</span>
+      <span class="chip">{{ t("updated") }}: {{ last_scan.inserted_or_updated }}</span>
+      <span class="chip">{{ t("deleted_missing") }}: {{ last_scan.deleted_missing }}</span>
+    </div>
+    {% if last_scan_at %}
+    <p class="muted">{{ t("last_run") }}: {{ last_scan_at.strftime("%Y-%m-%d %H:%M:%S") }}</p>
+    {% endif %}
+  </article>
+  {% endif %}
+</section>
+
+<section class="section two-col">
+  <article class="card">
+    <div class="card-header">
+      <h2>{{ t("days") }}</h2>
+
+      <form class="jump-form" method="get" action="/go-to-day">
+        <input class="input" type="date" name="day" required>
+        {% if selected_camera %}
+        <input type="hidden" name="camera" value="{{ selected_camera }}">
+        {% endif %}
+        <button class="button button-secondary" type="submit">{{ t("open") }}</button>
+      </form>
+    </div>
+
+    {% if days %}
+      {% if total_pages > 1 %}
+      <div class="pagination">
+        <div class="pagination-slot-left">
+          {% if current_page > 1 %}
+          <a class="button button-secondary" href="/?page={{ current_page - 1 }}{% if selected_camera %}&camera={{ selected_camera }}{% endif %}">
+            {{ t("previous_page") }}
+          </a>
+          {% endif %}
+        </div>
+
+        <span class="pagination-label">{{ t("page_label") }} {{ current_page }} / {{ total_pages }}</span>
+
+        <div class="pagination-slot-right">
+          {% if current_page < total_pages %}
+          <a class="button button-secondary" href="/?page={{ current_page + 1 }}{% if selected_camera %}&camera={{ selected_camera }}{% endif %}">
+            {{ t("next_page") }}
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="list">
+        {% for day in days %}
+        <a class="list-item" href="/day/{{ day['day_key'] }}{% if selected_camera %}?camera={{ selected_camera }}{% endif %}">
+          <div>
+            <strong>{{ day["day_key"]|format_day_key(lang) }}</strong>
+            <p class="muted">{{ t("open_day_view") }}</p>
+          </div>
+            <span class="pill">{{ day["clip_count"] }} {{ t("clip_count_suffix") }}</span>
+        </a>
+        {% endfor %}
+      </div>
+
+      {% if total_pages > 1 %}
+      <div class="pagination">
+        <div class="pagination-slot-left">
+          {% if current_page > 1 %}
+          <a class="button button-secondary" href="/?page={{ current_page - 1 }}{% if selected_camera %}&camera={{ selected_camera }}{% endif %}">
+            {{ t("previous_page") }}
+          </a>
+          {% endif %}
+        </div>
+
+        <span class="pagination-label">{{ t("page_label") }} {{ current_page }} / {{ total_pages }}</span>
+
+        <div class="pagination-slot-right">
+          {% if current_page < total_pages %}
+          <a class="button button-secondary" href="/?page={{ current_page + 1 }}{% if selected_camera %}&camera={{ selected_camera }}{% endif %}">
+            {{ t("next_page") }}
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    {% else %}
+      <p class="muted">{{ t("no_recordings") }}</p>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <h2>{{ t("latest_clips") }}</h2>
+    </div>
+
+    {% if latest_clips %}
+      <div class="list">
+        {% for clip in latest_clips %}
+        <a class="list-item media-item" href="/clip/{{ clip['id'] }}{% if selected_camera %}?camera={{ selected_camera }}{% endif %}">
+          <div class="media-thumb-wrap">
+            {% if clip["thumbnail_path"] %}
+            <img
+              class="media-thumb"
+              src="/thumb/{{ clip['id'] }}"
+              alt="{{ clip['filename'] }}"
+              loading="lazy"
+            >
+            {% else %}
+            <div class="media-thumb-placeholder">{{ t("thumbnail_unavailable") }}</div>
+            {% endif %}
+          </div>
+
+          <div class="media-body">
+            <strong>{{ clip["camera_name"] }}</strong>
+            <p class="muted">{{ clip["recorded_at"]|format_recorded_at(lang, true) }}</p>
+          </div>
+
+          <span class="pill">{{ clip["file_size"]|human_size }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">{{ t("no_recordings") }}</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}
