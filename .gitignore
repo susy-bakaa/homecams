@@ -6,3 +6,4 @@
 *.rar
 *.7z
 .env
+*-dev.yml

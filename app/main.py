@@ -22,7 +22,11 @@ TIMELINE_LANE_MIN_GAP_PCT = 0.10
 TIMELINE_VIRTUAL_WIDTH_PX = 1440
 TIMELINE_MIN_BAR_PX = 12
 TIMELINE_MIN_VISUAL_PCT = (TIMELINE_MIN_BAR_PX / TIMELINE_VIRTUAL_WIDTH_PX) * 100.0
-TIMELINE_LANE_GAP_PCT = 0.06
+DESKTOP_TIMELINE_LANE_GAP_PCT = 1.25
+MOBILE_TIMELINE_LANE_GAP_PCT = 1.75
+NARROW_MOBILE_TIMELINE_LANE_GAP_PCT = 2.5
+HALF_DAY_SECONDS = 43200
+FULL_DAY_SECONDS = 86400
 
 WEEKDAY_NAMES = {
     "en": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
@@ -340,6 +344,61 @@ def dashboard(request: Request, camera: str | None = None, page: int = 1):
     )
 
 
+def build_timeline_segments(
+    source_clips,
+    window_start_sec: float,
+    window_end_sec: float,
+    lane_gap_pct: float,
+):
+    window_duration = window_end_sec - window_start_sec
+    segments = []
+    lane_last_end_positions: list[float] = []
+
+    for clip in source_clips:
+        clip_start_seconds = clip["hour"] * 3600 + clip["minute"] * 60 + clip["second"]
+        raw_duration = float(clip["duration_seconds"] or 0)
+        clip_end_seconds = min(FULL_DAY_SECONDS, clip_start_seconds + max(raw_duration, 1.0))
+
+        # Skip clips fully outside the requested window
+        if clip_end_seconds <= window_start_sec or clip_start_seconds >= window_end_sec:
+            continue
+
+        visible_start = max(clip_start_seconds, window_start_sec)
+        visible_end = min(clip_end_seconds, window_end_sec)
+
+        start_pct = ((visible_start - window_start_sec) / window_duration) * 100.0
+        actual_end_pct = ((visible_end - window_start_sec) / window_duration) * 100.0
+
+        actual_duration_pct = max(actual_end_pct - start_pct, 0.0)
+        visual_duration_pct = max(actual_duration_pct, TIMELINE_MIN_VISUAL_PCT)
+        visual_duration_pct = min(visual_duration_pct, 100.0 - start_pct)
+
+        visual_end_pct = start_pct + visual_duration_pct
+
+        assigned_lane = None
+        for lane_index, lane_end_pct in enumerate(lane_last_end_positions):
+            if start_pct >= lane_end_pct + lane_gap_pct:
+                assigned_lane = lane_index
+                lane_last_end_positions[lane_index] = visual_end_pct
+                break
+
+        if assigned_lane is None:
+            assigned_lane = len(lane_last_end_positions)
+            lane_last_end_positions.append(visual_end_pct)
+
+        segments.append(
+            {
+                **dict(clip),
+                "start_pct": start_pct,
+                "visual_duration_pct": visual_duration_pct,
+                "lane": assigned_lane,
+                "time_label": f"{clip['hour']:02d}:{clip['minute']:02d}:{clip['second']:02d}",
+            }
+        )
+
+    return segments, max(1, len(lane_last_end_positions))
+
+
 @app.get("/day/{day_key}")
 def day_view(
     request: Request,
@@ -443,43 +502,40 @@ def day_view(
         """
         next_day = conn.execute(next_sql, next_params).fetchone()
 
-    timeline_items = []
-    lane_last_end_positions: list[float] = []
+    timeline_items, timeline_lanes = build_timeline_segments(
+        timeline_clips,
+        0.0,
+        FULL_DAY_SECONDS,
+        DESKTOP_TIMELINE_LANE_GAP_PCT,
+    )
 
-    for clip in timeline_clips:
-        start_seconds = clip["hour"] * 3600 + clip["minute"] * 60 + clip["second"]
-        raw_duration = float(clip["duration_seconds"] or 0)
+    mobile_timeline_first, mobile_timeline_first_lanes = build_timeline_segments(
+        timeline_clips,
+        0.0,
+        HALF_DAY_SECONDS,
+        MOBILE_TIMELINE_LANE_GAP_PCT,
+    )
 
-        actual_end_seconds = min(86400.0, start_seconds + max(raw_duration, 1.0))
-        start_pct = (start_seconds / 86400.0) * 100.0
-        actual_end_pct = (actual_end_seconds / 86400.0) * 100.0
+    mobile_timeline_second, mobile_timeline_second_lanes = build_timeline_segments(
+        timeline_clips,
+        HALF_DAY_SECONDS,
+        FULL_DAY_SECONDS,
+        MOBILE_TIMELINE_LANE_GAP_PCT,
+    )
 
-        actual_duration_pct = max(actual_end_pct - start_pct, 0.0)
-        visual_duration_pct = max(actual_duration_pct, TIMELINE_MIN_VISUAL_PCT)
-        visual_duration_pct = min(visual_duration_pct, 100.0 - start_pct)
+    narrow_mobile_timeline_first, narrow_mobile_timeline_first_lanes = build_timeline_segments(
+        timeline_clips,
+        0.0,
+        HALF_DAY_SECONDS,
+        NARROW_MOBILE_TIMELINE_LANE_GAP_PCT,
+    )
 
-        visual_end_pct = start_pct + visual_duration_pct
-
-        assigned_lane = None
-        for lane_index, lane_end_pct in enumerate(lane_last_end_positions):
-            if start_pct >= lane_end_pct + TIMELINE_LANE_GAP_PCT:
-                assigned_lane = lane_index
-                lane_last_end_positions[lane_index] = visual_end_pct
-                break
-
-        if assigned_lane is None:
-            assigned_lane = len(lane_last_end_positions)
-            lane_last_end_positions.append(visual_end_pct)
-
-        timeline_items.append(
-            {
-                **dict(clip),
-                "start_pct": start_pct,
-                "visual_duration_pct": visual_duration_pct,
-                "lane": assigned_lane,
-                "time_label": f"{clip['hour']:02d}:{clip['minute']:02d}:{clip['second']:02d}",
-            }
-        )
+    narrow_mobile_timeline_second, narrow_mobile_timeline_second_lanes = build_timeline_segments(
+        timeline_clips,
+        HALF_DAY_SECONDS,
+        FULL_DAY_SECONDS,
+        NARROW_MOBILE_TIMELINE_LANE_GAP_PCT,
+    )
 
     clip_items = []
     for clip in paged_clips:
@@ -490,7 +546,7 @@ def day_view(
             }
         )
 
-    timeline_lanes = max(1, len(lane_last_end_positions))
+    #timeline_lanes = max(1, len(lane_last_end_positions))
 
     return templates.TemplateResponse(
         request,
@@ -500,6 +556,14 @@ def day_view(
             day_key=day_key,
             clips=clip_items,
             timeline_clips=timeline_items,
+            mobile_timeline_first=mobile_timeline_first,
+            mobile_timeline_first_lanes=mobile_timeline_first_lanes,
+            mobile_timeline_second=mobile_timeline_second,
+            mobile_timeline_second_lanes=mobile_timeline_second_lanes,
+            narrow_mobile_timeline_first=narrow_mobile_timeline_first,
+            narrow_mobile_timeline_first_lanes=narrow_mobile_timeline_first_lanes,
+            narrow_mobile_timeline_second=narrow_mobile_timeline_second,
+            narrow_mobile_timeline_second_lanes=narrow_mobile_timeline_second_lanes,
             day_totals=day_totals,
             day_cameras=day_cameras,
             selected_camera=camera,

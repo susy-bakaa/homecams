@@ -47,7 +47,7 @@ input {
 }
 
 .shell {
-  width: min(1100px, calc(100% - 24px));
+  width: min(1360px, calc(100% - 32px));
   margin: 0 auto;
   padding: 16px 0 40px;
 }
@@ -334,7 +334,11 @@ input {
     ),
     var(--surface-2);
   border: 1px solid var(--border);
-  overflow: hidden;
+  overflow: visible;
+}
+
+.timeline-inner {
+  padding-inline: 4px;
 }
 
 .timeline-bar {
@@ -362,6 +366,33 @@ input {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.95);
   box-shadow: 0 0 0 2px rgba(99, 179, 255, 0.24);
+}
+
+.timeline-desktop {
+  display: block;
+}
+
+.timeline-mobile-normal {
+  display: none;
+}
+
+.timeline-mobile-narrow {
+  display: none;
+}
+
+.timeline-split-section {
+  display: grid;
+  gap: 8px;
+}
+
+.timeline-split-section + .timeline-split-section {
+  margin-top: 14px;
+}
+
+.timeline-split-label {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 700;
 }
 
 .clips-grid {
@@ -504,6 +535,106 @@ input {
     grid-column: auto;
     justify-self: stretch;
     text-align: center;
+  }
+
+  .timeline-desktop {
+    display: none;
+  }
+
+  .timeline-mobile-normal {
+    display: block;
+  }
+
+  .timeline-mobile-narrow {
+    display: none;
+  }
+
+  .timeline-inner {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .timeline-scale {
+    height: 24px;
+    margin-bottom: 8px;
+  }
+
+  .timeline-hour {
+    font-size: 0.68rem;
+  }
+
+  .timeline-track {
+    min-height: 58px;
+    height: calc(24px + var(--timeline-lanes, 1) * 24px);
+  }
+
+  .timeline-bar {
+    height: 12px;
+    top: calc(10px + var(--lane, 0) * 24px);
+  }
+
+  .timeline-bar-dot {
+    width: 12px;
+    height: 12px;
+  }
+
+  .clips-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .clip-card {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .clip-card-top {
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .clip-file {
+    font-size: 0.82rem;
+    line-height: 1.15;
+  }
+
+  .clip-meta-grid {
+    gap: 2px;
+  }
+
+  .clip-meta-grid .muted {
+    font-size: 0.72rem;
+    line-height: 1.1;
+  }
+
+  .pill {
+    font-size: 0.74rem;
+    padding: 4px 7px;
+  }
+}
+
+@media (max-width: 480px) {
+  .timeline-mobile-normal {
+    display: none;
+  }
+
+  .timeline-mobile-narrow {
+    display: block;
+  }
+  
+  .clips-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .timeline-hour {
+    font-size: 0.62rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .clips-grid {
+    grid-template-columns: 1fr;
   }
 }
 
